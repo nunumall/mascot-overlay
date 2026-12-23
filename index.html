@@ -21,7 +21,7 @@
  #shadow{position:absolute;left:0;top:0;width:151px;aspect-ratio:3.2;background:radial-gradient(ellipse,#000a,#0000 70%);border-radius:50%;will-change:transform;z-index:2}
  #mascot{position:absolute;left:0;top:0;width:216px;cursor:pointer;will-change:transform;transform-origin:50% 100%;z-index:3}
  #mascot{aspect-ratio:390/550} #mascot img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;transition:opacity .14s}
- #bubble{position:absolute;left:50%;bottom:calc(100% + 4px);opacity:0;transition:opacity .25s;background:#fff;color:#33204f;border-radius:16px;padding:12px 20px;font-size:30px;font-weight:700;white-space:nowrap;box-shadow:0 6px 22px #0005;z-index:4}
+ #bubble{position:absolute;left:50%;bottom:calc(100% + 4px);opacity:0;transition:opacity .25s;background:#fff;color:#33204f;border-radius:16px;padding:12px 20px;font-size:30px;font-weight:700;white-space:normal;max-width:520px;text-align:center;line-height:1.35;box-shadow:0 6px 22px #0005;z-index:4}
  #bubble:after{content:"";position:absolute;left:50%;bottom:-8px;border:9px solid transparent;border-top-color:#fff;border-bottom:0;transform:translateX(-50%)}
  #bubble.show{opacity:1}
  #panel{position:absolute;left:10px;right:10px;bottom:58px;display:none;gap:6px;flex-wrap:wrap;z-index:5}
@@ -206,5 +206,18 @@ function frame(now){
 }
 fitStage();
 bubble.style.background=CFG.bubbleColor;bubble.style.color=CFG.bubbleText;bubble.style.fontSize=CFG.bubbleSize+'px';
-say('てくてくおさんぽ、はじめるね♪',true);act('walk');requestAnimationFrame(frame);
+say('てくてくおさんぽ、はじめるね♪',true);
+/* Re:Nuw AI Partner連携：同一オリジンの /state を読み、発言を吹き出し＋動作に反映 */
+if(location.hostname==='127.0.0.1'||q.has('partner')){
+ let lastPartnerText='';
+ setInterval(async()=>{try{
+   const r=await fetch('/state');if(!r.ok)return;const d=await r.json();
+   if(d.active&&d.text&&d.text!==lastPartnerText){
+     lastPartnerText=d.text;
+     act(d.kind==='friend'?'jump':'wave_sit',d.text);
+     bubble.style.opacity=d.opacity??1;
+   }
+   if(!d.active)lastPartnerText='';
+ }catch(_){}},500);
+}act('walk');requestAnimationFrame(frame);
 </script></body></html>
