@@ -18,11 +18,11 @@
  .input{position:absolute;left:28px;right:172px;bottom:36px;background:#0008;border-radius:999px;padding:22px 32px;font-size:28px;color:#fffc}
  .safe{position:absolute;left:3%;right:17%;top:10%;bottom:16%;border:1.5px dashed #ffffff45;border-radius:18px}
  .safe span{position:absolute;left:10px;top:6px;font-size:11px;color:#fff9}
- #shadow{position:absolute;left:0;top:0;width:151px;aspect-ratio:3.2;background:radial-gradient(ellipse,#000a,#0000 70%);border-radius:50%;will-change:transform;z-index:2}
- #mascot{position:absolute;left:0;top:0;width:216px;cursor:pointer;will-change:transform;transform-origin:50% 100%;z-index:3}
+ #shadow{position:absolute;left:0;top:0;width:151px;aspect-ratio:3.2;background:radial-gradient(ellipse,#000a,#0000 70%);border-radius:50%;z-index:2}
+ #mascot{position:absolute;left:0;top:0;width:216px;cursor:pointer;transform-origin:50% 100%;z-index:3}
  #mascot{aspect-ratio:390/550} #mascot img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;transition:opacity .14s}
  #bubble{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);opacity:0;transition:opacity .25s;background:#fff;color:#33204f;border-radius:999px;padding:14px 30px;font-size:30px;font-weight:700;white-space:normal;overflow-wrap:anywhere;width:max-content;max-width:520px;text-align:center;line-height:1.35;box-shadow:0 6px 22px #0005;z-index:4;box-sizing:border-box}
- #bubble:after{content:"";position:absolute;left:50%;bottom:-8px;border:9px solid transparent;border-top-color:#fff;border-bottom:0;transform:translateX(-50%)}
+ #bubble:after{content:"";position:absolute;left:50%;bottom:-8px;border:9px solid transparent;border-top-color:var(--bubble-bg,#fff);border-bottom:0;transform:translateX(-50%)}
  #bubble.show{opacity:1}
  #panel{position:absolute;left:10px;right:10px;bottom:58px;display:none;gap:6px;flex-wrap:wrap;z-index:5}
  body.mock #panel{display:flex}
@@ -59,7 +59,7 @@ const q=new URLSearchParams(location.search);
 const CFG={bubbleMs:+(q.get('bubbleMs')||2800),sayEvery:+(q.get('sayEvery')||4000),
  bubbleSize:+(q.get('bubbleSize')||30),bubbleColor:q.get('bubbleColor')||'#ffffff',
  bubbleText:q.get('bubbleText')||'#33204f',bubbleOff:q.has('bubbleOff'),
- mascotScale:+(q.get('size')||1),partnerOnly:q.has('partnerOnly'),idleEvery:+(q.get('idleEvery')||0),idleAfter:+(q.get('idleAfter')||20000),lines:(q.get('lines')||'').split('|').filter(Boolean)};
+ mascotScale:+(q.get('size')||1),speedMul:1,partnerOnly:q.has('partnerOnly'),idleEvery:+(q.get('idleEvery')||0),idleAfter:+(q.get('idleAfter')||20000),lines:(q.get('lines')||'').split('|').filter(Boolean)};
 function fitStage(){const st=document.getElementById('stage');const k=Math.min(innerWidth/1080,innerHeight/1920);st.style.transform=`translate(${(innerWidth-1080*k)/2}px,${(innerHeight-1920*k)/2}px) scale(${k})`;}
 addEventListener('resize',fitStage);
 if(q.has('mock'))document.body.classList.add('mock');
@@ -140,7 +140,8 @@ document.querySelectorAll('[data-chat]').forEach(b=>b.onclick=()=>reactChat(b.da
 document.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>reactEvent(b.dataset.event));
 let lastT=performance.now(),lastFrame=-1;
 function frame(now){
- const dt=Math.min(50,now-lastT)/1000;lastT=now;
+ if(now-lastFrame<33){requestAnimationFrame(frame);return;}lastFrame=now;
+ const dt=Math.min(100,now-lastT)/1000;lastT=now;
  if(now>brain.until)decide();
  if(['sleep_curl','lie_side','lie_flat'].includes(brain.state))brain.energy=clamp(brain.energy+.025*dt,0,1);
  const W=stage.clientWidth,H=stage.clientHeight,t=now/1000;
@@ -157,9 +158,9 @@ function frame(now){
      brain.heading+=dh*Math.min(1,dt*2.6); /* 急に反転せず、向きを回しながら歩く */
      const turnSlow=1-Math.min(.65,Math.abs(dh)*.35);
      const step=brain.speed*turnSlow*dt/dist;
-     brain.x=clamp(brain.x+Math.cos(brain.heading)*brain.speed*turnSlow*dt,.03,.6);
-     brain.y=clamp(brain.y+Math.sin(brain.heading)*brain.speed*turnSlow*dt*.62,.11,.66);
-     brain.phase+=Math.hypot(Math.cos(brain.heading)*brain.speed*turnSlow*dt*stage.clientWidth,Math.sin(brain.heading)*brain.speed*turnSlow*dt*.62*stage.clientHeight)/(26*(stage.clientWidth/540)*(.68+clamp((brain.y-.08)/.82,0,1)*.52)); /* 距離ベース位相：足滑り防止、幅と奥行きに連動 */
+     brain.x=clamp(brain.x+Math.cos(brain.heading)*brain.speed*CFG.speedMul*turnSlow*dt,.03,.6);
+     brain.y=clamp(brain.y+Math.sin(brain.heading)*brain.speed*CFG.speedMul*turnSlow*dt*.62,.11,.66);
+     brain.phase+=Math.hypot(Math.cos(brain.heading)*brain.speed*CFG.speedMul*turnSlow*dt*stage.clientWidth,Math.sin(brain.heading)*brain.speed*CFG.speedMul*turnSlow*dt*.62*stage.clientHeight)/(26*(stage.clientWidth/540)*(.68+clamp((brain.y-.08)/.82,0,1)*.52)); /* 距離ベース位相：足滑り防止、幅と奥行きに連動 */
    }
  }
  /* 奥行き：上（奥）ほど小さく、下（手前）ほど大きく。影も連動 */
@@ -203,11 +204,11 @@ function frame(now){
  shadow.style.opacity=.55+bob/(H*.2);
  bubble.style.transform='translateX(-50%)';
  if(now>brain.sayUntil)bubble.classList.remove('show');
- stateEl.textContent=`${brain.state} depth ${depth.toFixed(2)}\nmood ${brain.mood.toFixed(2)} energy ${brain.energy.toFixed(2)}`;
+ if(q.has('mock'))stateEl.textContent=`${brain.state} depth ${depth.toFixed(2)}\nmood ${brain.mood.toFixed(2)} energy ${brain.energy.toFixed(2)}`;
  requestAnimationFrame(frame);
 }
 fitStage();
-bubble.style.background=CFG.bubbleColor;bubble.style.color=CFG.bubbleText;bubble.style.fontSize=CFG.bubbleSize+'px';
+bubble.style.background=CFG.bubbleColor;bubble.style.setProperty('--bubble-bg',CFG.bubbleColor);bubble.style.color=CFG.bubbleText;bubble.style.fontSize=CFG.bubbleSize+'px';
 if(!CFG.partnerOnly)say('てくてくおさんぽ、はじめるね♪',true);
 /* Re:Nuw AI Partner連携：同一オリジンの /state を読み、発言を吹き出し＋動作に反映 */
 if(location.hostname==='127.0.0.1'||q.has('partner')){
@@ -217,6 +218,18 @@ if(location.hostname==='127.0.0.1'||q.has('partner')){
    if(CFG.idleEvery>0&&now-lastPartnerAt>CFG.idleAfter&&now-lastIdleAt>CFG.idleEvery){
      lastIdleAt=now;say(pick(idleLines()),true);
    }},1000);
+ const applySettings=async()=>{try{const r=await fetch('/mascot-settings');if(!r.ok)return;const d=await r.json();
+   if(!q.has('size'))CFG.mascotScale=+d.size||1;CFG.speedMul=+d.speed||1;
+   if(!q.has('partnerOnly'))CFG.partnerOnly=!!d.partner_only;
+   if(!q.has('idleEvery'))CFG.idleEvery=(+d.idle_every_sec||0)*1000;
+   if(!q.has('idleAfter'))CFG.idleAfter=(+d.idle_after_sec||0)*1000;
+   if(!q.has('bubbleMs'))CFG.bubbleMs=(+d.bubble_sec||3.5)*1000;
+   CFG.bubbleOff=!!d.bubble_off;
+   if(!CFG.lines.length&&Array.isArray(d.lines))customLines=d.lines.filter(Boolean);
+   bubble.style.background=d.bubble_color||'#fff';bubble.style.setProperty('--bubble-bg',d.bubble_color||'#fff');bubble.style.color=d.bubble_text||'#33204f';
+   bubble.style.fontSize=(+d.bubble_size||30)+'px';
+ }catch(_){}};
+ applySettings();setInterval(applySettings,5000);
  setInterval(async()=>{try{
    const r=await fetch('/state');if(!r.ok)return;const d=await r.json();
    if(d.active&&d.text&&d.text!==lastPartnerText){
@@ -225,6 +238,6 @@ if(location.hostname==='127.0.0.1'||q.has('partner')){
      bubble.style.opacity=d.opacity??1;
    }
    if(!d.active)lastPartnerText='';
- }catch(_){}},500);
+ }catch(_){}},700);
 }act('walk');requestAnimationFrame(frame);
 </script></body></html>
